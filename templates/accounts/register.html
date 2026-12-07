@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Join VolunteerConnect{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <div class="auth-panel reveal" style="width:min(620px,100%)">
+    <div class="eyebrow">Volunteer registration</div>
+    <h1>Make a meaningful start.</h1>
+    <p>Organizer, zone lead and administrator access is assigned securely by an administrator.</p>
+    <form method="post" class="vc-form">{% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="form-group"><label for="id_username">Username</label><input class="form-control" id="id_username" name="username" value="{{ form.username.value|default:'' }}" required>{{ form.username.errors }}</div>
+        <div class="form-group"><label for="id_email">Email</label><input class="form-control" id="id_email" name="email" type="email" value="{{ form.email.value|default:'' }}" required>{{ form.email.errors }}</div>
+        <div class="form-group"><label for="id_first_name">First name</label><input class="form-control" id="id_first_name" name="first_name" value="{{ form.first_name.value|default:'' }}">{{ form.first_name.errors }}</div>
+        <div class="form-group"><label for="id_last_name">Last name</label><input class="form-control" id="id_last_name" name="last_name" value="{{ form.last_name.value|default:'' }}">{{ form.last_name.errors }}</div>
+      </div>
+      <div class="form-group"><label for="id_phone">Phone</label><input class="form-control" id="id_phone" name="phone" value="{{ form.phone.value|default:'' }}"></div>
+      <div class="form-group"><label for="id_password1">Password</label><div class="password-wrap"><input class="form-control" id="id_password1" name="password1" type="password" data-password-strength required><button type="button" data-password-toggle aria-label="Show password"><i class="bi bi-eye"></i></button></div><div class="strength" data-strength="0"><i></i><i></i><i></i><i></i></div>{{ form.password1.errors }}</div>
+      <div class="form-group"><label for="id_password2">Confirm password</label><div class="password-wrap"><input class="form-control" id="id_password2" name="password2" type="password" required><button type="button" data-password-toggle aria-label="Show password"><i class="bi bi-eye"></i></button></div>{{ form.password2.errors }}</div>
+      <button class="btn btn-gold" style="width:100%;margin-top:8px" type="submit">Create volunteer account <i class="bi bi-arrow-right"></i></button>
+    </form>
+    <p style="margin-top:20px">Already have an account? <a style="color:var(--gold)" href="{% url 'login' %}">Sign in</a></p>
+  </div>
+</section>
+{% endblock %}

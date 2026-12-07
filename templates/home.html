@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}VolunteerConnect | Live Shift Planner{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <div class="eyebrow reveal">Volunteer coordination, reimagined</div>
+    <h1 class="reveal">Make every <em>hour count.</em></h1>
+    <p class="reveal">Discover meaningful events, reserve available shifts and stay in sync with every team—through one beautifully coordinated workspace.</p>
+    <div class="actions">
+      {% if not user.is_authenticated %}<a class="btn btn-gold" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right"></i> Sign in to continue</a><a class="btn btn-outline" href="{% url 'register' %}"><i class="bi bi-person-plus"></i> Join as volunteer</a>{% else %}<a class="btn btn-gold" href="{% url 'dashboard' %}"><i class="bi bi-grid"></i> Open dashboard</a>{% endif %}
+    </div>
+  </div>
+  <div class="hero-visual reveal">
+    <div class="hero-image-shell">
+      <img class="hero-image" src="{% static 'img/volunteer-community-hero.svg' %}" alt="Illustration of volunteers coming together to support their community">
+      <div class="hero-image-caption">
+        <span class="eyebrow">People first</span>
+        <strong>Good things happen when we show up.</strong>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section" id="about">
+  <div class="section-head reveal"><div><div class="eyebrow">Designed for impact</div><h2>One place. Every possibility.</h2></div>{% if user.is_authenticated %}<a class="btn btn-outline" href="{% url 'event_list' %}">View all events <i class="bi bi-arrow-right"></i></a>{% endif %}</div>
+  <div class="grid">
+    <article class="card feature-card reveal"><div class="feature-icon"><i class="bi bi-calendar2-check"></i></div><h3>Find your moment</h3><p>Search live events and discover shifts that fit your availability, skills and interests.</p></article>
+    <article class="card feature-card reveal"><div class="feature-icon"><i class="bi bi-people"></i></div><h3>Coordinate clearly</h3><p>Zones, organizers and volunteers stay aligned through real capacity and attendance updates.</p></article>
+    <article class="card feature-card reveal"><div class="feature-icon"><i class="bi bi-shield-check"></i></div><h3>Give with confidence</h3><p>Capacity limits, overlap checks and audit history protect every registration and decision.</p></article>
+  </div>
+</section>
+<section class="section">
+  <div class="section-head reveal"><div><div class="eyebrow">How it works</div><h2>From intention to impact</h2></div></div>
+  <div class="grid">
+    <article class="card feature-card reveal"><span class="muted">01</span><h3>Create your profile</h3><p>Join securely as a volunteer and personalize the details organizers need to know.</p></article>
+    <article class="card feature-card reveal"><span class="muted">02</span><h3>Choose a shift</h3><p>Explore real availability and receive clear guidance before confirming a registration.</p></article>
+    <article class="card feature-card reveal"><span class="muted">03</span><h3>Serve and be recognized</h3><p>Track participation, attendance and completed shifts through your live dashboard.</p></article>
+  </div>
+</section>
+<section class="section">
+  <div class="section-head reveal"><div><div class="eyebrow">Community voices</div><h2>Illustrative stories</h2></div></div>
+  <div class="grid">
+    <article class="card feature-card reveal"><p class="muted">“I could see available shifts clearly and know exactly where to arrive.”</p><strong>Demonstration testimonial</strong></article>
+    <article class="card feature-card reveal"><p class="muted">“The dashboard made it easy to coordinate our team and track attendance.”</p><strong>Demonstration testimonial</strong></article>
+    <article class="card feature-card reveal"><p class="muted">“Live capacity gave every volunteer confidence about their registration.”</p><strong>Demonstration testimonial</strong></article>
+  </div>
+</section>
+{% endblock %}

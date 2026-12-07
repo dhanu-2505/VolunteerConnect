@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | VolunteerConnect{% endblock %}
+{% block content %}
+<div class="dashboard-header">
+  <div><div class="eyebrow">Private event governance</div><h1>{{ title }}</h1></div>
+  <a class="btn btn-gold" href="{% url 'proposal_create' %}">Submit event proposal</a>
+</div>
+<div class="grid">
+  {% for proposal in proposals %}
+    <article class="panel">
+      <div class="preview-row"><div><strong>{{ proposal.title }}</strong><br><span class="muted">{{ proposal.department }} · {{ proposal.proposed_start_date|date:"M d, Y" }}</span></div><span class="status {{ proposal.status }}">{{ proposal.get_status_display }}</span></div>
+      <p class="muted">{{ proposal.preferred_venue }} · {{ proposal.expected_participants }} expected participants</p>
+      {% if proposal.coordinator %}<p class="muted">Coordinator: {{ proposal.coordinator.get_full_name|default:proposal.coordinator.username }}</p>{% endif %}
+      <a class="btn btn-outline" href="{% url 'proposal_detail' proposal.pk %}">View proposal status</a>
+    </article>
+  {% empty %}
+    <div class="search-empty" style="grid-column:1/-1">You have not submitted any event proposals yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

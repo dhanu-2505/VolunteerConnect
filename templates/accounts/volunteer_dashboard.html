@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block body_attrs %}data-live="true"{% endblock %}
+{% block content %}
+<div class="dashboard-header reveal"><div><div class="eyebrow">Volunteer workspace</div><h1>Welcome, {{ user.first_name|default:user.username }}.</h1></div><a class="btn btn-gold" href="{% url 'shift_calendar' %}"><i class="bi bi-plus-lg"></i> Find a shift</a></div>
+<div class="dashboard-grid reveal">
+  <article class="card metric-card"><i class="bi bi-calendar-check"></i><span>Upcoming shifts</span><strong data-count="{{ upcoming|length }}">{{ upcoming|length }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-check2-circle"></i><span>Confirmed</span><strong data-count="{{ confirmed }}">{{ confirmed }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-trophy"></i><span>Completed shifts</span><strong data-count="{{ completed }}">{{ completed }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-clock"></i><span>Volunteer hours</span><strong data-count="{{ volunteer_hours|floatformat:0 }}">{{ volunteer_hours|floatformat:1 }}</strong></article>
+</div>
+<div class="dashboard-grid reveal" style="margin-top:18px">
+  <article class="card metric-card"><i class="bi bi-percent"></i><span>Attendance</span><strong data-count="{{ attendance_percentage|floatformat:0 }}">{{ attendance_percentage|floatformat:1 }}%</strong></article>
+  <article class="card metric-card"><i class="bi bi-bell"></i><span>Unread notifications</span><strong data-count="{{ notification_unread }}">{{ notification_unread }}</strong></article>
+</div>
+<div class="dashboard-layout">
+  <section class="panel reveal"><div class="section-head" style="margin:0 0 12px"><h3>My shift schedule</h3><a class="muted" href="{% url 'shift_calendar' %}">View calendar</a></div>
+    {% for signup in signups %}<div class="preview-row"><div><strong>{{ signup.shift.title }}</strong><br><span class="muted">{{ signup.shift.start_at|date:"M d · g:i A" }} · {{ signup.shift.zone.name }}</span></div>{% if signup.status == "confirmed" %}<form method="post" action="{% url 'signup_cancel' signup.pk %}">{% csrf_token %}<button class="btn btn-danger">Cancel</button></form>{% else %}<span class="status cancelled">Cancelled</span>{% endif %}</div>{% empty %}<div class="search-empty">No registrations yet.</div>{% endfor %}
+  </section>
+  <aside class="panel reveal"><h3>Notifications</h3>{% for item in notifications %}<div class="activity-row"><span class="activity-icon"><i class="bi bi-bell"></i></span><div><strong>{{ item.title }}</strong>{% if not item.is_read %}<span class="status open">Unread</span>{% endif %}<br><span class="muted">{{ item.message }}</span><form method="post" action="{% url 'notification_read' item.pk %}" style="margin-top:8px">{% csrf_token %}<button class="muted" style="border:0;background:none">Mark read</button></form></div></div>{% empty %}{% for item in announcements %}<div class="activity-row"><span class="activity-icon"><i class="bi bi-megaphone"></i></span><div><strong>{{ item.title }}</strong><br><span class="muted">{{ item.created_at|timesince }} ago</span></div></div>{% empty %}<p class="muted">No notifications.</p>{% endfor %}{% endfor %}</aside>
+</div>
+<section class="panel reveal" style="margin-top:18px"><h3>Performance and milestones</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+  <article class="card ring-stat"><div class="progress-ring" style="--progress:{{ attendance_percentage }}"><span>{{ attendance_percentage|floatformat:0 }}%</span></div><div><strong>Attendance</strong><small>Based on your marked records</small></div></article>
+  <article class="card ring-stat"><div class="progress-ring" style="--progress:{{ milestone_progress }}"><span>{{ milestone_progress }}%</span></div><div><strong>3-shift milestone</strong><small>{{ completed }} of 3 completed shifts</small></div></article>
+  <article class="card"><i class="bi bi-stars" style="color:var(--gold);font-size:24px"></i><h4>{% if confirmed >= 1 %}Community Starter{% else %}Ready to Begin{% endif %}</h4><p class="muted">{% if confirmed >= 1 %}Registered for your first shift{% else %}Register for a shift to unlock{% endif %}</p></article>
+  <article class="card"><i class="bi bi-award" style="color:var(--gold);font-size:24px"></i><h4>{% if completed >= 3 %}Impact Maker{% else %}Impact in Progress{% endif %}</h4><p class="muted">Complete 3 shifts</p></article>
+</div></section>
+<div class="dashboard-layout" style="margin-top:18px">
+  <section class="panel reveal"><h3>Smart shift recommendations</h3><p class="muted">Available future shifts ranked by soonest start time.</p>{% for shift in recommendations %}<div class="preview-row"><div><strong>{{ shift.title }}</strong><br><span class="muted">{{ shift.start_at|date:"M d · g:i A" }} · {{ shift.available_seats }} seats</span></div><a class="btn btn-outline" href="{% url 'shift_calendar' %}">View</a></div>{% empty %}<p class="muted">No available recommendations right now.</p>{% endfor %}</section>
+  <aside class="panel reveal"><h3>Volunteer leaderboard</h3>{% for person in leaderboard %}<div class="preview-row"><strong>{{ forloop.counter }}. {{ person.username }}</strong><span class="muted">{{ person.participations }} shifts</span></div>{% empty %}<p class="muted">No participation records yet.</p>{% endfor %}</aside>
+</div>
+<div class="dashboard-layout" style="margin-top:18px">
+  <section class="panel reveal"><h3>My registration trend</h3>{% if chart_data.labels %}<div class="chart-container"><canvas id="registrationTrendChart"></canvas></div>{% else %}<p class="muted">Your registration trend will appear when you join shifts.</p>{% endif %}</section>
+  <section class="panel reveal"><h3>My attendance</h3>{% if chart_data.attendanceLabels %}<div class="chart-container chart-container-small"><canvas id="attendanceChart"></canvas></div>{% else %}<p class="muted">Attendance charts appear after an attendance record is marked.</p>{% endif %}</section>
+</div>
+<section class="panel reveal" style="margin-top:18px"><h3>Recent activity · last 4 weeks</h3>{% if chart_data.activityLabels %}<div class="chart-container"><canvas id="activityTrendChart"></canvas></div><h4 style="margin-top:22px">Weekly participation heatmap</h4><div class="heatmap-grid">{% for item in weekly_activity %}<div class="heat-cell" style="--intensity:{{ item.intensity }}"><strong>{{ item.label }}</strong><span>{{ item.value }}</span></div>{% endfor %}</div><small class="muted">Confirmed and cancelled signup records, grouped by registration weekday.</small>{% else %}<p class="muted">No registrations recorded in the recent activity window.</p>{% endif %}</section>
+<div class="dashboard-layout" style="margin-top:18px">
+  <section class="panel reveal"><h3>Upcoming registered events</h3>{% for event in upcoming_events %}<div class="preview-row"><div><strong>{{ event.title }}</strong><br><span class="muted">{{ event.start_at|date:"M d, Y · g:i A" }} · {{ event.location }}</span></div><a class="btn btn-outline" href="{% url 'event_detail' event.pk %}">View</a></div>{% empty %}<p class="muted">No upcoming registered events.</p>{% endfor %}</section>
+  <aside class="panel reveal"><h3>Recent activity</h3>{% for activity in recent_activity %}<div class="activity-row"><span class="activity-icon"><i class="bi bi-{% if activity.result == 'denied' %}shield-x{% else %}activity{% endif %}"></i></span><div><strong>{{ activity.action|title }}</strong><br><span class="muted">{{ activity.timestamp|timesince }} ago · {{ activity.result|title }}</span></div></div>{% empty %}<p class="muted">No recent account activity.</p>{% endfor %}</aside>
+</div>
+{{ chart_data|json_script:"dashboard-chart-data" }}
+{% endblock %}

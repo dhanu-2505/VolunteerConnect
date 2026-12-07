@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block body_attrs %}data-live="true"{% endblock %}
+{% block content %}
+<div class="dashboard-header reveal"><div><div class="eyebrow">Zone lead workspace</div><h1>Field coordination</h1></div><a class="btn btn-gold" href="{% url 'attendance_manage' %}"><i class="bi bi-person-check"></i> Manage attendance</a></div>
+<div class="dashboard-grid reveal">{% for zone in zones %}<article class="card metric-card"><i class="bi bi-geo-alt"></i><span>{{ zone.name }}</span><strong>{{ zone.shift_count }}</strong><small class="muted">Assigned shifts</small></article>{% empty %}<div class="search-empty" style="grid-column:1/-1">No zones assigned.</div>{% endfor %}</div>
+<div class="dashboard-grid reveal" style="margin-top:18px">
+  <article class="card metric-card"><i class="bi bi-person-check"></i><span>Registered</span><strong>{{ confirmed_zone_signups }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-door-open"></i><span>Available seats</span><strong>{{ available_seats }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-percent"></i><span>Attendance</span><strong>{{ attendance_percentage|floatformat:1 }}%</strong></article>
+</div>
+<div class="dashboard-layout">
+  <section class="panel reveal"><h3>Zone shifts</h3>{% for shift in shifts %}<div class="preview-row"><div><strong>{{ shift.title }}</strong><br><span class="muted">{{ shift.event.title }} · {{ shift.zone.name }}</span></div><div style="text-align:right"><strong>{{ shift.registration_count }} / {{ shift.capacity }}</strong><br><span class="status {{ shift.status }}">{{ shift.status }}</span></div></div>{% empty %}<p class="muted">No zone shifts scheduled.</p>{% endfor %}</section>
+  <aside class="panel reveal"><h3>Zone announcements</h3><a class="btn btn-outline" style="width:100%" href="{% url 'announcement_list' %}">Open notification center</a></aside>
+</div>
+<div class="dashboard-layout" style="margin-top:18px">
+  <section class="panel reveal"><h3>Recent registrations</h3>{% for signup in recent_signups %}<div class="activity-row"><span class="activity-icon"><i class="bi bi-person-plus"></i></span><div><strong>{{ signup.volunteer.username }}</strong><br><span class="muted">{{ signup.shift.title }} · {{ signup.registered_at|timesince }} ago</span></div></div>{% empty %}<p class="muted">No recent registrations in these zones.</p>{% endfor %}</section>
+  <aside class="panel reveal"><h3>Upcoming schedules</h3>{% for shift in upcoming_schedules %}<div class="preview-row"><div><strong>{{ shift.title }}</strong><br><span class="muted">{{ shift.start_at|date:"M d · g:i A" }}</span></div><span class="status {{ shift.status }}">{{ shift.status }}</span></div>{% empty %}<p class="muted">No upcoming zone shifts.</p>{% endfor %}</aside>
+</div>
+<section class="panel reveal" style="margin-top:18px"><h3>Zone announcements</h3>{% for item in zone_announcements %}<div class="preview-row"><div><strong>{{ item.title }}</strong><br><span class="muted">{{ item.body }}</span></div><span class="muted">{{ item.created_at|timesince }} ago</span></div>{% empty %}<p class="muted">No announcements for assigned zones.</p>{% endfor %}</section>
+<section class="panel reveal" style="margin-top:18px">
+  <h3>Report an operational incident</h3>
+  <form method="post" action="{% url 'incident_report' %}">{% csrf_token %}
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <select class="form-control" name="event" required>{% for shift in shifts %}<option value="{{ shift.event.pk }}">{{ shift.event.title }}</option>{% endfor %}</select>
+      <select class="form-control" name="zone" required>{% for zone in zones %}<option value="{{ zone.pk }}">{{ zone.name }}</option>{% endfor %}</select>
+      <input class="form-control" name="title" placeholder="Incident title" required>
+      <select class="form-control" name="severity"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="critical">Critical</option></select>
+    </div>
+    <textarea class="form-control mt-3" name="description" rows="3" placeholder="Describe the incident" required></textarea>
+    <button class="btn btn-gold mt-3">Submit incident</button>
+  </form>
+</section>
+<div class="dashboard-layout" style="margin-top:18px"><section class="panel reveal"><h3>Volunteer distribution by assigned zone</h3>{% if zone_metrics %}<div class="chart-container"><canvas id="zoneDistributionChart"></canvas></div>{% else %}<p class="muted">No assigned zone metrics.</p>{% endif %}</section><section class="panel reveal"><h3>Zone capacity utilization</h3>{% if zone_metrics %}<div class="chart-container"><canvas id="capacityChart"></canvas></div>{% else %}<p class="muted">No assigned zone capacity data.</p>{% endif %}</section></div>
+{{ chart_data|json_script:"dashboard-chart-data" }}
+{% endblock %}

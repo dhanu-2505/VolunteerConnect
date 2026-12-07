@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="dashboard-header reveal"><div><div class="eyebrow">Platform control</div><h1>User management</h1></div></div>
+<section class="panel reveal">
+  <h3>Create account</h3>
+  <form method="post" class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">{% csrf_token %}
+    <input type="hidden" name="create_user" value="1">
+    <input class="form-control" name="username" placeholder="Username" required>
+    <input class="form-control" name="email" type="email" placeholder="Email">
+    <select class="form-control" name="role"><option value="volunteer">Volunteer</option><option value="organizer">Organizer</option><option value="zone_lead">Zone Lead</option><option value="administrator">Administrator</option></select>
+    <input class="form-control" name="password" type="password" placeholder="Temporary password" required>
+    <button class="btn btn-gold" style="grid-column:1/-1">Create account</button>
+  </form>
+</section>
+<section class="panel reveal mt-4">
+  <table class="table table-dark"><thead><tr><th>User</th><th>Email</th><th>Status</th><th>Role</th><th>Action</th></tr></thead>
+  {% for u in users %}
+  <tr><td>{{ u.username }}</td><td>{{ u.email }}</td><td>{% if u.is_active %}Active{% else %}Suspended{% endif %}{% if u.role == "organizer" and not u.organizer_approved %}<span class="status pending">Approval pending</span><form method="post" class="mt-2">{% csrf_token %}<button class="btn btn-gold" name="approve_organizer" value="{{ u.pk }}">Approve organizer</button></form>{% endif %}</td><td>
+    <form method="post">{% csrf_token %}<input type="hidden" name="user_id" value="{{ u.pk }}"><select name="role" onchange="this.form.submit()"><option value="volunteer" {% if u.role == "volunteer" %}selected{% endif %}>Volunteer</option><option value="organizer" {% if u.role == "organizer" %}selected{% endif %}>Organizer</option><option value="zone_lead" {% if u.role == "zone_lead" %}selected{% endif %}>Zone Lead</option><option value="administrator" {% if u.role == "administrator" %}selected{% endif %}>Administrator</option></select></form>
+  </td><td><form method="post">{% csrf_token %}<button class="btn btn-outline-light" name="toggle_active" value="{{ u.pk }}">{% if u.is_active %}Suspend{% else %}Activate{% endif %}</button></form></td></tr>
+  {% endfor %}</table>
+</section>
+{% endblock %}

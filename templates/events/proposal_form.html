@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | VolunteerConnect{% endblock %}
+{% block content %}
+<div class="dashboard-header">
+  <div><div class="eyebrow">Private event governance</div><h1>{{ title }}</h1></div>
+  <a class="btn btn-outline" href="{% if proposal %}{% url 'proposal_detail' proposal.pk %}{% else %}{% url 'my_proposals' %}{% endif %}">Cancel</a>
+</div>
+<section class="panel auth-panel" style="width:min(900px,100%);margin:0 auto">
+  <p class="muted">Every proposal is reviewed by an administrator and an assigned event coordinator before an operational event is created.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
+    {% endfor %}
+    <button class="btn btn-gold" type="submit">{% if proposal %}Resubmit proposal{% else %}Submit for review{% endif %}</button>
+  </form>
+</section>
+{% endblock %}

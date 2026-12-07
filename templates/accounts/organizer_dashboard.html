@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body_attrs %}data-live="true"{% endblock %}
+{% block content %}
+<div class="dashboard-header reveal"><div><div class="eyebrow">Organizer workspace</div><h1>Operations overview</h1></div><div class="actions" style="margin:0"><a class="btn btn-gold" href="{% url 'event_create' %}"><i class="bi bi-plus-lg"></i> New event</a><a class="btn btn-outline" href="{% url 'shift_create' %}">New shift</a></div></div>
+<div class="panel filter-bar reveal" style="align-items:center"><span class="muted">Operational snapshot · {{ period_signups }} registrations in range</span><form method="get" style="margin-left:auto"><label class="muted" for="organizer-period">Trend period</label> <select class="form-select" id="organizer-period" name="period" onchange="this.form.submit()"><option value="30d" {% if period == '30d' %}selected{% endif %}>Last 30 days</option><option value="90d" {% if period == '90d' %}selected{% endif %}>Last 90 days</option></select></form></div>
+<div class="dashboard-grid reveal">
+  <article class="card metric-card"><i class="bi bi-calendar2-week"></i><span>Total events</span><strong data-live-value="total_events" data-count="{{ total_events }}">{{ total_events }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-people"></i><span>Registered volunteers</span><strong data-live-value="total_volunteers" data-count="{{ total_volunteers }}">{{ total_volunteers }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-clock-history"></i><span>Total shifts</span><strong data-live-value="total_shifts" data-count="{{ total_shifts }}">{{ total_shifts }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-person-check"></i><span>Confirmed signups</span><strong data-count="{{ confirmed_signups }}">{{ confirmed_signups }}</strong></article>
+</div>
+<div class="dashboard-grid reveal" style="margin-top:18px">
+  <article class="card metric-card"><i class="bi bi-calendar2-check"></i><span>Published events</span><strong>{{ published_events }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-person-lines-fill"></i><span>Total registrations</span><strong>{{ total_signups }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-door-open"></i><span>Full shifts</span><strong>{{ full_shifts }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-percent"></i><span>Attendance</span><strong>{{ attendance_percentage|floatformat:1 }}%</strong></article>
+</div>
+<div class="dashboard-layout">
+  <section class="panel reveal"><div class="section-head" style="margin:0 0 12px"><h3>Upcoming shifts</h3><a class="muted" href="{% url 'shift_manage' %}">Manage shifts</a></div>{% for shift in upcoming %}<div class="preview-row"><div><strong>{{ shift.title }}</strong><br><span class="muted">{{ shift.event.title }} · {{ shift.zone.name }}</span></div><div style="text-align:right"><strong>{{ shift.confirmed_count }} / {{ shift.capacity }}</strong><br><span class="status {{ shift.status }}">{{ shift.status }}</span></div></div>{% empty %}<div class="search-empty">No upcoming shifts.</div>{% endfor %}</section>
+  <aside class="panel reveal"><h3>Quick actions</h3><div class="actions" style="flex-direction:column;align-items:stretch"><a class="btn btn-outline" href="{% url 'event_manage' %}">Event management</a><a class="btn btn-outline" href="{% url 'shift_manage' %}">Shift management</a><a class="btn btn-outline" href="{% url 'attendance_manage' %}">Attendance tracking</a>{% if user.has_event_coordinator_assignment %}<a class="btn btn-outline" href="{% url 'coordinator_proposal_queue' %}">Assigned proposals</a>{% endif %}</div></aside>
+</div>
+<div class="dashboard-layout" style="margin-top:18px">
+  <section class="panel reveal"><h3>Event participation</h3>{% if event_participation %}<div class="chart-container"><canvas id="eventParticipationChart"></canvas></div>{% else %}<p class="muted">No event participation data.</p>{% endif %}</section>
+  <section class="panel reveal"><h3>Volunteer roles</h3><div class="chart-container chart-container-small"><canvas id="roleDistributionChart"></canvas></div></section>
+</div>
+<div class="dashboard-layout" style="margin-top:18px">
+  <section class="panel reveal"><h3>Registration trend</h3>{% if monthly_registrations %}<div class="chart-container"><canvas id="registrationTrendChart"></canvas></div>{% else %}<p class="muted">No registration trend data.</p>{% endif %}</section>
+  <section class="panel reveal"><h3>Shift capacity utilization</h3><div class="chart-container"><canvas id="capacityChart"></canvas></div></section>
+  <aside class="panel reveal"><h3>Recent registrations</h3>{% for signup in recent_signups %}<div class="activity-row"><span class="activity-icon"><i class="bi bi-person-plus"></i></span><div><strong>{{ signup.volunteer.username }}</strong><br><span class="muted">{{ signup.shift.title }} · {{ signup.registered_at|timesince }} ago</span></div></div>{% empty %}<p class="muted">No recent registrations.</p>{% endfor %}</aside>
+</div>
+<section class="panel reveal" style="margin-top:18px"><h3>Recent activity</h3>{% for activity in recent_activity %}<div class="activity-row"><span class="activity-icon"><i class="bi bi-activity"></i></span><div><strong>{{ activity.action|title }}</strong><br><span class="muted">{{ activity.user.username|default:"System" }} · {{ activity.entity_type }} · {{ activity.timestamp|timesince }} ago · {{ activity.result|title }}</span></div></div>{% empty %}<p class="muted">No recorded activity.</p>{% endfor %}</section>
+<section class="panel reveal mt-4"><h3>Replacement requests</h3>
+{% for request in pending_replacements %}
+  <div class="preview-row"><div><strong>{{ request.signup.volunteer.username }} · {{ request.signup.shift.title }}</strong><br><span class="muted">{{ request.reason }}</span></div>
+  <form method="post" action="{% url 'replacement_review' request.pk %}">{% csrf_token %}<select class="form-control" name="replacement" required><option value="">Select replacement</option>{% for volunteer in replacement_volunteers %}<option value="{{ volunteer.pk }}">{{ volunteer.username }}</option>{% endfor %}</select><button class="btn btn-gold mt-2">Approve replacement</button></form></div>
+{% empty %}<p class="muted">No pending replacement requests.</p>{% endfor %}
+</section>
+{{ chart_data|json_script:"dashboard-chart-data" }}
+{% endblock %}

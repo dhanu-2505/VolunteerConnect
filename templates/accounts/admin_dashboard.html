@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block body_attrs %}data-live="true"{% endblock %}
+{% block content %}
+<div class="dashboard-header reveal"><div><div class="eyebrow">Administrator workspace</div><h1>System overview</h1></div><div class="actions" style="margin:0"><a class="btn btn-gold" href="{% url 'administrator_proposal_queue' %}"><i class="bi bi-clipboard2-check"></i> Review proposals{% if proposal_review_count %} · {{ proposal_review_count }}{% endif %}</a><a class="btn btn-outline" href="{% url 'user_management' %}"><i class="bi bi-person-gear"></i> Manage users</a><a class="btn btn-outline" href="{% url 'export_users_csv' %}"><i class="bi bi-download"></i> Export CSV</a></div></div>
+<form class="panel filter-bar reveal" method="get"><select class="form-select" name="period"><option value="today" {% if period == 'today' %}selected{% endif %}>Today</option><option value="7d" {% if period == '7d' %}selected{% endif %}>Last 7 days</option><option value="30d" {% if period == '30d' %}selected{% endif %}>Last 30 days</option><option value="90d" {% if period == '90d' %}selected{% endif %}>Last 90 days</option><option value="custom" {% if period == 'custom' %}selected{% endif %}>Custom range</option></select><input class="form-control" type="date" name="start" value="{{ filter_start_date|date:'Y-m-d' }}"><input class="form-control" type="date" name="end" value="{{ filter_end_date|date:'Y-m-d' }}"><button class="btn btn-gold">Apply analytics filter</button><span class="muted">{{ period_signups }} registrations in range</span></form>
+<div class="dashboard-grid reveal">
+  <article class="card metric-card"><i class="bi bi-person-badge"></i><span>Users</span><strong data-live-value="total_users" data-count="{{ total_users }}">{{ total_users }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-calendar2"></i><span>Events</span><strong data-live-value="total_events" data-count="{{ total_events }}">{{ total_events }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-clock-history"></i><span>Shifts</span><strong data-live-value="total_shifts" data-count="{{ total_shifts }}">{{ total_shifts }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-shield-check"></i><span>Audit events</span><strong data-count="{{ audits|length }}">{{ audits|length }}</strong></article>
+</div>
+<div class="dashboard-grid reveal" style="margin-top:18px">
+  <article class="card metric-card"><i class="bi bi-person"></i><span>Volunteers</span><strong>{{ volunteer_count }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-briefcase"></i><span>Organizers</span><strong>{{ organizer_count }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-geo"></i><span>Zone leads</span><strong>{{ zone_lead_count }}</strong></article>
+  <article class="card metric-card"><i class="bi bi-shield-lock"></i><span>Administrators</span><strong>{{ administrator_count }}</strong></article>
+</div>
+<div class="dashboard-grid reveal" style="grid-template-columns:repeat(4,1fr);margin-top:18px">
+  <article class="card metric-card"><span>Registrations</span><strong>{{ total_signups }}</strong></article>
+  <article class="card metric-card"><span>Confirmed</span><strong>{{ confirmed_signups }}</strong></article>
+  <article class="card metric-card"><span>Active shifts</span><strong>{{ active_shifts }}</strong></article>
+  <article class="card metric-card"><span>Full shifts</span><strong>{{ full_shifts }}</strong></article>
+</div>
+<div class="dashboard-layout">
+  <section class="panel reveal"><div class="section-head" style="margin:0 0 12px"><h3>Recent audit activity</h3><a class="muted" href="{% url 'audit_history' %}">Full history</a></div>{% for audit in audits %}<div class="activity-row"><span class="activity-icon"><i class="bi bi-{% if audit.result == 'denied' %}shield-x{% else %}activity{% endif %}"></i></span><div><strong>{{ audit.action|title }}</strong><br><span class="muted">{{ audit.entity_type }} · {{ audit.timestamp|timesince }} ago</span></div></div>{% empty %}<p class="muted">No audit records.</p>{% endfor %}</section>
+  <aside class="panel reveal"><h3>Administration</h3><div class="actions" style="flex-direction:column;align-items:stretch"><a class="btn btn-outline" href="{% url 'administrator_proposal_queue' %}">Event proposal governance</a><a class="btn btn-outline" href="{% url 'user_management' %}">Role management</a><a class="btn btn-outline" href="{% url 'event_manage' %}">Event management</a><a class="btn btn-outline" href="{% url 'audit_history' %}">Audit history</a></div></aside>
+</div>
+<section class="panel reveal mt-4" id="schedule-approvals">
+  <h3>Schedules awaiting final approval</h3>
+  {% for run in pending_schedules %}<div class="preview-row"><div><strong>{{ run.event.title }} · Version {{ run.version }}</strong><br><span class="muted">Organizer {{ run.organizer_approved_by.username }} · Submitted {{ run.submitted_at|timesince }} ago</span></div><a class="btn btn-gold" href="{% url 'allocation_review' run.pk %}">Review schedule</a></div>
+  {% empty %}<p class="muted">No schedules pending approval.</p>{% endfor %}
+</section>
+<section class="panel reveal mt-4"><h3>Replacement requests</h3>
+{% for request in pending_replacements %}
+  <div class="preview-row"><div><strong>{{ request.signup.volunteer.username }} · {{ request.signup.shift.title }}</strong><br><span class="muted">{{ request.reason }}</span></div>
+  <form method="post" action="{% url 'replacement_review' request.pk %}">{% csrf_token %}<select class="form-control" name="replacement" required><option value="">Select replacement</option>{% for volunteer in replacement_volunteers %}<option value="{{ volunteer.pk }}">{{ volunteer.username }}</option>{% endfor %}</select><button class="btn btn-gold mt-2">Approve replacement</button></form></div>
+{% empty %}<p class="muted">No pending replacement requests.</p>{% endfor %}
+</section>
+<div class="dashboard-layout" id="analytics" style="margin-top:18px">
+  <section class="panel reveal"><h3>Event participation</h3>{% if event_participation %}<div class="chart-container"><canvas id="eventParticipationChart"></canvas></div>{% else %}<p class="muted">No event analytics.</p>{% endif %}</section>
+  <section class="panel reveal"><h3>Volunteer role distribution</h3><div class="chart-container chart-container-small"><canvas id="roleDistributionChart"></canvas></div></section>
+</div>
+<div class="dashboard-layout" style="margin-top:18px">
+  <section class="panel reveal"><h3>Registration trend</h3>{% if monthly_registrations %}<div class="chart-container"><canvas id="registrationTrendChart"></canvas></div>{% else %}<p class="muted">No registration trend data.</p>{% endif %}</section>
+  <section class="panel reveal"><h3>Attendance status</h3><div class="chart-container chart-container-small"><canvas id="attendanceChart"></canvas></div><a class="btn btn-outline" style="width:100%;margin-top:14px" href="{% url 'attendance_manage' %}">Manage attendance</a></section>
+</div>
+<div class="dashboard-layout" style="margin-top:18px"><section class="panel reveal"><h3>Shift capacity utilization</h3><div class="chart-container"><canvas id="capacityChart"></canvas></div></section><section class="panel reveal"><h3>User growth · filtered period</h3>{% if chart_data.userGrowthLabels %}<div class="chart-container"><canvas id="userGrowthChart"></canvas></div>{% else %}<p class="muted">No user registrations in this period.</p>{% endif %}</section></div>
+{{ chart_data|json_script:"dashboard-chart-data" }}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | VolunteerConnect{% endblock %}
+{% block content %}
+<div class="dashboard-header"><div><div class="eyebrow">Administrator workspace</div><h1>{{ title }}</h1></div></div>
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Proposal</th><th>Requester</th><th>Coordinator</th><th>Dates</th><th>Status</th><th>Review</th></tr></thead>
+      <tbody>
+      {% for proposal in proposals %}
+        <tr>
+          <td><strong>{{ proposal.title }}</strong><br><span class="muted">{{ proposal.department }} · {{ proposal.preferred_venue }}</span></td>
+          <td>{{ proposal.requester.username }}</td>
+          <td>{{ proposal.coordinator.username|default:"Unassigned" }}</td>
+          <td>{{ proposal.proposed_start_date|date:"M d, Y" }} – {{ proposal.proposed_end_date|date:"M d, Y" }}</td>
+          <td><span class="status {{ proposal.status }}">{{ proposal.get_status_display }}</span></td>
+          <td><a class="btn btn-outline" href="{% url 'proposal_detail' proposal.pk %}">Open</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="muted">No event proposals have been submitted.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

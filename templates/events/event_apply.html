@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Apply | {{ event.title }}{% endblock %}
+{% block content %}
+<div class="dashboard-header reveal"><div><div class="eyebrow">Volunteer application</div><h1>{{ event.title }}</h1></div></div>
+<section class="auth-panel reveal" style="width:min(720px,100%)">
+  <form method="post">{% csrf_token %}
+    <div class="form-group"><label>Preferred zones</label>{{ form.preferred_zones }}</div>
+    <div class="form-group"><label>Preferred shift times</label>{{ form.preferred_shift_times }}</div>
+    <button class="btn btn-gold">Submit application</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Profile | VolunteerConnect{% endblock %}
+{% block content %}
+<div class="dashboard-header reveal"><div><div class="eyebrow">Personal settings</div><h1>Profile</h1></div></div>
+<div class="grid" style="grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr)">
+  <section class="auth-panel reveal" id="account-settings">
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      <div class="form-group"><label>Full name</label>{{ form.full_name }}</div>
+      <div class="form-group"><label>Phone</label>{{ form.phone }}</div>
+      <div class="form-group"><label>Skills</label>{{ form.skills }}</div>
+      <div class="form-group"><label>Interests</label>{{ form.interests }}</div>
+      <div class="form-group"><label>Experience</label>{{ form.experience }}</div>
+      <div class="form-group"><label>Preferred categories</label>{{ form.preferred_categories }}</div>
+      <div class="form-group"><label>Preferred zones</label>{{ form.preferred_zones }}</div>
+      <div class="form-group"><label>Emergency contact</label>{{ form.emergency_contact }}</div>
+      <div class="form-group"><label>Profile image</label>{{ form.profile_image }}</div>
+      <button class="btn btn-gold">Save profile</button>
+    </form>
+  </section>
+  <section class="panel reveal">
+    <h3>Available dates</h3>
+    <form method="post" action="{% url 'availability_add' %}">{% csrf_token %}
+      <div class="form-group"><label>Date</label><input class="form-control" type="date" name="date" required></div>
+      <div class="form-group"><label>Start</label><input class="form-control" type="time" name="start_time" required></div>
+      <div class="form-group"><label>End</label><input class="form-control" type="time" name="end_time" required></div>
+      <div class="form-group"><label>Notes</label><input class="form-control" name="notes"></div>
+      <button class="btn btn-gold">Add availability</button>
+    </form>
+    <div class="mt-4">
+      {% for slot in availability %}
+        <div class="preview-row"><strong>{{ slot.date }}</strong><span>{{ slot.start_time }} - {{ slot.end_time }}</span><form method="post" action="{% url 'availability_delete' slot.pk %}">{% csrf_token %}<button class="btn btn-outline-light">Remove</button></form></div>
+      {% empty %}<p class="muted">No availability submitted.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+<section class="panel reveal mt-4" id="applications"><h3>Event applications</h3>{% for application in applications %}<div class="preview-row"><strong>{{ application.event.title }}</strong><span class="status confirmed">{{ application.status|title }}</span></div>{% empty %}<p class="muted">No event applications.</p>{% endfor %}</section>
+{% endblock %}

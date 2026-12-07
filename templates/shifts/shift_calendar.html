@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body_attrs %}data-live="true"{% endblock %}
+{% block content %}
+<div class="dashboard-header reveal"><div><div class="eyebrow">Live availability</div><h1 class="page-title" style="margin:8px 0 0">Shift calendar</h1></div></div>
+<form class="panel filter-bar reveal" method="get">
+  <input class="form-control" type="search" name="q" value="{{ request.GET.q }}" placeholder="Search shift or event">
+  <select class="form-select" name="zone"><option value="">All zones</option>{% for zone in zones %}<option value="{{ zone.pk }}" {% if request.GET.zone == zone.pk|stringformat:"s" %}selected{% endif %}>{{ zone.name }}</option>{% endfor %}</select>
+  <button class="btn btn-gold" type="submit">Filter</button>
+</form>
+<section class="panel reveal" style="margin-bottom:18px">
+  <div class="section-head" style="margin:0 0 12px"><a class="btn btn-outline" href="?month={{ previous_month }}&zone={{ request.GET.zone }}&q={{ request.GET.q }}"><i class="bi bi-chevron-left"></i> Previous</a><div><h3 style="display:inline-block;margin-right:12px">{{ month_start|date:"F Y" }}</h3><a class="btn btn-outline" href="?month={{ today_month }}&zone={{ request.GET.zone }}&q={{ request.GET.q }}">Today</a><div class="calendar-view-switch" role="group" aria-label="Calendar view"><button type="button" class="btn btn-outline active" data-calendar-view="month">Month</button><button type="button" class="btn btn-outline" data-calendar-view="week">Week</button><button type="button" class="btn btn-outline" data-calendar-view="day">Day</button></div></div><a class="btn btn-outline" href="?month={{ next_month }}&zone={{ request.GET.zone }}&q={{ request.GET.q }}">Next <i class="bi bi-chevron-right"></i></a></div>
+  <div class="calendar-weekdays"><strong>Mon</strong><strong>Tue</strong><strong>Wed</strong><strong>Thu</strong><strong>Fri</strong><strong>Sat</strong><strong>Sun</strong></div>
+  <div class="calendar-grid" data-calendar-month="{{ month_start|date:'Y-m' }}" data-today="{{ today_day }}">
+  {% for week in month_calendar %}
+    {% for day in week %}
+      {% if day %}<div class="calendar-day" data-day="{{ day }}" data-week="{{ forloop.parentloop.counter0 }}"><strong>{{ day }}</strong>{% for shift in month_shifts %}{% if shift.start_at|date:"j" == day|stringformat:"s" %}<button class="calendar-event" type="button" data-shift-title="{{ shift.title }}" data-shift-event="{{ shift.event.title }}" data-shift-zone="{{ shift.zone.name }}" data-shift-time="{{ shift.start_at|date:'M d · g:i A' }} — {{ shift.end_at|date:'g:i A' }}" data-shift-seats="{{ shift.available_seats }}/{{ shift.capacity }}">{{ shift.title }}</button>{% endif %}{% endfor %}</div>{% else %}<div class="calendar-day empty" data-day="0" data-week="{{ forloop.parentloop.counter0 }}"></div>{% endif %}
+    {% endfor %}
+  {% endfor %}
+  </div>
+</section>
+<div class="grid reveal">
+{% for shift in shifts %}
+  <article class="card"><div class="event-meta"><span><i class="bi bi-calendar3"></i> {{ shift.start_at|date:"M d, Y" }}</span><span class="status {{ shift.status }}">{{ shift.status|title }}</span></div><h3>{{ shift.title }}</h3><p class="muted">{{ shift.event.title }} · {{ shift.zone.name }}</p><p><i class="bi bi-clock"></i> {{ shift.start_at|date:"g:i A" }} — {{ shift.end_at|date:"g:i A" }}</p><div class="preview-row" style="margin-top:12px"><span class="muted">Availability</span><strong data-live-seat="{{ shift.pk }}">{{ shift.available_seats }} / {{ shift.capacity }}</strong></div>{% if user.is_authenticated %}{% if shift.pk in registered_shift_ids %}<span class="status confirmed" style="margin-top:14px">Registered</span>{% else %}<form method="post" action="{% url 'shift_signup' shift.pk %}" style="margin-top:14px">{% csrf_token %}<button class="btn btn-gold" style="width:100%" data-shift-signup="{{ shift.pk }}" {% if shift.available_seats == 0 or shift.status == "cancelled" %}disabled{% endif %}><i class="bi bi-check2-circle"></i> Register for shift</button></form>{% endif %}{% else %}<a class="btn btn-gold" style="width:100%;margin-top:14px" href="{% url 'login' %}">Sign in to register</a>{% endif %}</article>
+{% empty %}
+  <div class="search-empty" style="grid-column:1/-1">No shifts match the current filters.</div>
+{% endfor %}
+</div>
+{% endblock %}

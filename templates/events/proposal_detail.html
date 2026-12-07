@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ proposal.title }} | VolunteerConnect{% endblock %}
+{% block content %}
+<div class="dashboard-header">
+  <div><div class="eyebrow">Event proposal · {{ proposal.get_status_display }}</div><h1>{{ proposal.title }}</h1></div>
+  <a class="btn btn-outline" href="{% if is_administrator %}{% url 'administrator_proposal_queue' %}{% elif is_coordinator %}{% url 'coordinator_proposal_queue' %}{% else %}{% url 'my_proposals' %}{% endif %}">Back to proposals</a>
+</div>
+<div class="dashboard-layout">
+  <section class="panel">
+    <h3>Proposal details</h3>
+    <div class="preview-row"><span class="muted">Requester</span><strong>{{ proposal.requester.get_full_name|default:proposal.requester.username }}</strong></div>
+    <div class="preview-row"><span class="muted">Department / club</span><strong>{{ proposal.department }}</strong></div>
+    <div class="preview-row"><span class="muted">Proposed dates</span><strong>{{ proposal.proposed_start_date|date:"M d, Y · g:i A" }} – {{ proposal.proposed_end_date|date:"M d, Y · g:i A" }}</strong></div>
+    <div class="preview-row"><span class="muted">Preferred venue</span><strong>{{ proposal.preferred_venue }}</strong></div>
+    <div class="preview-row"><span class="muted">Expected participants</span><strong>{{ proposal.expected_participants }}</strong></div>
+    <h4>Description and purpose</h4><p>{{ proposal.description|linebreaksbr }}</p>
+    <h4>Volunteer requirements</h4><p class="muted">{{ proposal.volunteer_requirements|default:"None specified."|linebreaksbr }}</p>
+    <h4>Required resources</h4><p class="muted">{{ proposal.resources|default:"None specified."|linebreaksbr }}</p>
+    {% if proposal.supporting_document %}<a class="btn btn-outline" href="{% url 'proposal_document' proposal.pk %}">Download supporting document</a>{% endif %}
+    {% if can_edit_proposal %}<a class="btn btn-gold" href="{% url 'proposal_edit' proposal.pk %}">Update requested information</a>{% endif %}
+  </section>
+  <aside class="panel">
+    <h3>Governance history</h3>
+    {% for approval in proposal.approvals.all %}
+      <div class="activity-row">
+        <span class="activity-icon"><i class="bi bi-{% if approval.decision == 'approved' or approval.decision == 'recommended' %}check2{% elif approval.decision == 'rejected' %}x{% else %}arrow-repeat{% endif %}"></i></span>
+        <div><strong>{{ approval.get_decision_display }}</strong><br><span class="muted">{{ approval.approver.username }} · {{ approval.get_stage_display }} · {{ approval.decided_at|date:"M d, Y g:i A" }}</span>{% if approval.comments %}<p class="muted">{{ approval.comments }}</p>{% endif %}</div>
+      </div>
+    {% empty %}<p class="muted">Submitted {{ proposal.created_at|timesince }} ago. Awaiting administrator intake review.</p>{% endfor %}
+    {% if proposal.operational_event %}<a class="btn btn-outline" href="{% url 'event_detail' proposal.operational_event.pk %}">Open approved event</a>{% endif %}
+  </aside>
+</div>
+
+{% if can_assign_coordinator %}
+<section class="panel mt-4">
+  <h3>Assign or replace Event Coordinator</h3>
+  <form method="post" action="{% url 'proposal_assign_coordinator' proposal.pk %}" class="grid">
+    {% csrf_token %}
+    {{ assignment_form.coordinator.label_tag }}{{ assignment_form.coordinator }}
+    {{ assignment_form.comments.label_tag }}{{ assignment_form.comments }}
+    <button class="btn btn-gold" type="submit">Save coordinator assignment</button>
+  </form>
+</section>
+{% endif %}
+
+{% if can_admin_review %}
+<section class="panel mt-4">
+  <h3>Administrator intake decision</h3>
+  <form method="post" action="{% url 'proposal_admin_decision' proposal.pk %}">
+    {% csrf_token %}
+    <label class="form-group">Reason or requested information<textarea class="form-control" name="comments" rows="3" required></textarea></label>
+    <div class="actions">
+      <button class="btn btn-outline" name="decision" value="request_changes">Request more information</button>
+      <button class="btn btn-danger" name="decision" value="reject">Reject proposal</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+{% if can_coordinator_review %}
+<section class="panel mt-4">
+  <h3>Coordinator feasibility review</h3>
+  <form method="post" action="{% url 'proposal_coordinator_decision' proposal.pk %}">
+    {% csrf_token %}
+    <label class="form-group">Review comments<textarea class="form-control" name="comments" rows="3" placeholder="Include feasibility notes or required changes"></textarea></label>
+    <div class="actions">
+      <button class="btn btn-outline" name="decision" value="request_changes">Request changes</button>
+      <button class="btn btn-gold" name="decision" value="recommend">Recommend approval</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+{% if can_final_approve %}
+<section class="panel mt-4">
+  <h3>Final administrator approval</h3>
+  <p class="muted">Approval creates a private operational event in configured status. Volunteer access remains restricted until the approved schedule is published.</p>
+  <form method="post" action="{% url 'proposal_admin_decision' proposal.pk %}">
+    {% csrf_token %}
+    <label class="form-group">Comments or reason<textarea class="form-control" name="comments" rows="3"></textarea></label>
+    <div class="actions">
+      <button class="btn btn-outline" name="decision" value="request_changes">Request changes</button>
+      <button class="btn btn-danger" name="decision" value="reject">Reject</button>
+      <button class="btn btn-gold" name="decision" value="approve">Approve event</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

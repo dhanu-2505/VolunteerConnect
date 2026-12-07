@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | VolunteerConnect{% endblock %}
+{% block content %}
+<div class="dashboard-header"><div><div class="eyebrow">Coordinator workspace</div><h1>{{ title }}</h1></div><a class="btn btn-outline" href="{% url 'organizer_dashboard' %}">Operations dashboard</a></div>
+<div class="grid">
+  {% for proposal in proposals %}
+    <article class="panel">
+      <div class="preview-row"><div><strong>{{ proposal.title }}</strong><br><span class="muted">Requested by {{ proposal.requester.username }}</span></div><span class="status {{ proposal.status }}">{{ proposal.get_status_display }}</span></div>
+      <p class="muted">{{ proposal.department }} · {{ proposal.proposed_start_date|date:"M d, Y" }} · {{ proposal.preferred_venue }}</p>
+      <a class="btn btn-gold" href="{% url 'proposal_detail' proposal.pk %}">Review proposal</a>
+    </article>
+  {% empty %}
+    <div class="search-empty" style="grid-column:1/-1">No event proposals are assigned to you.</div>
+  {% endfor %}
+</div>
+{% endblock %}

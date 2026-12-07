@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Allocation review | VolunteerConnect{% endblock %}
+{% block content %}
+<div class="dashboard-header reveal"><div><div class="eyebrow">Hybrid schedule · Version {{ run.version }}</div><h1>{{ run.event.title }}</h1></div><span class="status {{ run.status }}">{{ run.status|title }}</span></div>
+<section class="panel reveal">
+  <div class="preview-row"><strong>Organizer review</strong><span>{{ run.assignments.count }} proposed assignments · {{ recommendations|length }} candidate recommendations</span></div>
+  {% for approval in approvals %}<div class="activity-row"><span class="activity-icon"><i class="bi bi-shield-check"></i></span><div><strong>{{ approval.approver_role|title }} {{ approval.decision|title }}</strong><br><span class="muted">{{ approval.approver.username }} · Version {{ approval.schedule_version }} · {{ approval.created_at|date:"M d, Y H:i" }}{% if approval.comments %} · {{ approval.comments }}{% endif %}</span></div></div>{% endfor %}
+  {% for item in recommendations %}
+  <article class="card mt-3">
+    <div class="preview-row"><div><h3>{{ item.volunteer.get_full_name|default:item.volunteer.username }}</h3><p class="muted">{{ item.shift.title }} · {{ item.shift.zone.name }}</p></div><strong>{{ item.score }}% match</strong></div>
+    <p>{{ item.explanation }}</p>
+    {% if item.rejected_reason %}<p class="muted">Rejected: {{ item.rejected_reason }}</p>{% endif %}
+    {% if run.status != "approved" %}
+    <form method="post" class="mt-3">{% csrf_token %}
+      <input type="hidden" name="recommendation_id" value="{{ item.pk }}">
+      <span class="status {% if item.accepted %}confirmed{% else %}pending{% endif %}">{% if item.accepted %}Proposed{% else %}Not selected{% endif %}</span>
+      {% if run.status == "draft" %}<button class="btn btn-gold" name="decision" value="accept" {% if item.rejected_reason %}disabled{% endif %}>Assign</button>
+      <button class="btn btn-outline-light" name="decision" value="reject">Remove proposal</button>{% endif %}
+    </form>
+    {% endif %}
+  </article>
+  {% empty %}<p class="muted">No recommendations. Submit volunteer applications and generate the run again.</p>{% endfor %}
+  {% if run.status == "draft" and user.role == "organizer" and run.event.created_by_id == user.pk %}
+  <form method="post" action="{% url 'approve_schedule' run.pk %}" class="mt-4">{% csrf_token %}<textarea class="form-control mb-2" name="comments" placeholder="Organizer review notes"></textarea><button class="btn btn-gold" name="decision" value="approve">Approve and submit to administrator</button><button class="btn btn-outline-light" name="decision" value="reject">Return for revision</button></form>
+  {% elif run.status == "pending_admin" and user.is_administrator %}
+  <form method="post" action="{% url 'final_approve_schedule' run.pk %}" class="mt-4">{% csrf_token %}<textarea class="form-control mb-2" name="comments" placeholder="Administrator approval notes"></textarea><button class="btn btn-gold" name="decision" value="approve">Final approve and publish</button><button class="btn btn-outline-light" name="decision" value="reject">Reject and return for revision</button></form>
+  {% endif %}
+</section>
+{% endblock %}

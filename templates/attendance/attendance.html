@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="dashboard-header reveal"><div><div class="eyebrow">Verified presence</div><h1>Attendance history</h1></div></div>
+<section class="panel reveal mb-4">
+  <h3>Secure QR check-in</h3>
+  <form method="post" action="{% url 'attendance_scan' %}">{% csrf_token %}
+    <div class="grid" style="grid-template-columns:1fr 180px 180px">
+      <input class="form-control" name="token" placeholder="Attendance token" required>
+      <button class="btn btn-gold" name="action" value="in">Check in</button>
+      <button class="btn btn-outline-light" name="action" value="out">Check out</button>
+    </div>
+  </form>
+</section>
+<div class="panel">{% for signup in signups %}<div class="preview-row"><div><strong>{{ signup.shift.title }}</strong><br><span class="muted">{{ signup.shift.start_at }}</span></div><div><span>{{ signup.attendance.status|default:"Not marked" }}</span><form method="post" action="{% url 'replacement_request' signup.pk %}" class="mt-2">{% csrf_token %}<input class="form-control mb-2" name="reason" placeholder="Absence or replacement reason"><button class="btn btn-outline-light">Request replacement</button></form></div></div>{% empty %}<p>No attendance records.</p>{% endfor %}</div>
+{% endblock %}
