@@ -170,7 +170,7 @@ class VolunteerConnectTests(TestCase):
             self.assertFalse(shift.signups.filter(status="confirmed").count() > shift.capacity)
 
     def test_dashboard_chart_data_is_scoped_to_logged_in_volunteer(self):
-        register_for_shift(self.user, self.shift.pk)
+        signup = register_for_shift(self.user, self.shift.pk)
         other_shift = Shift.objects.create(
             event=self.event, zone=self.zone, title="Other volunteer shift",
             start_at=self.shift.end_at + timedelta(hours=1),
@@ -181,6 +181,18 @@ class VolunteerConnectTests(TestCase):
         response = self.client.get(reverse("volunteer_dashboard"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(sum(response.context["chart_data"]["registrations"]), 1)
+        self.assertIn(
+            signup.registered_at.date().strftime("%Y-%m"),
+            response.context["chart_data"]["labels"],
+        )
+        self.assertIn(
+            signup.registered_at.date().isoformat(),
+            response.context["chart_data"]["activityLabels"],
+        )
+        self.assertEqual(
+            response.context["weekly_activity"][signup.registered_at.date().weekday()]["value"],
+            1,
+        )
         self.assertContains(response, "registrationTrendChart")
 
     def test_application_availability_and_allocation_run_are_persisted(self):

@@ -17,7 +17,7 @@ from accounts.models import (
     EventApplication,
 )
 from accounts.models import User
-from accounts.analytics import mysql_date_bucket
+from accounts.analytics import date_bucket, format_date_bucket
 from announcements.models import Announcement
 from attendance.models import Attendance
 from events.models import Event, Zone, ZoneLeadAssignment
@@ -371,8 +371,8 @@ def organizer_dashboard(request):
             )
         ).order_by("name")
     ]
-    monthly_registrations = list(signups.annotate(bucket=mysql_date_bucket("registered_at", "%Y-%m")).values("bucket").annotate(value=Count("id")).order_by("bucket"))
-    daily_registrations = list(signups.annotate(bucket=mysql_date_bucket("registered_at", "%Y-%m-%d")).values("bucket").annotate(value=Count("id")).order_by("bucket"))
+    monthly_registrations = list(signups.annotate(bucket=date_bucket("registered_at", "month")).values("bucket").annotate(value=Count("id")).order_by("bucket"))
+    daily_registrations = list(signups.annotate(bucket=date_bucket("registered_at", "day")).values("bucket").annotate(value=Count("id")).order_by("bucket"))
     role_counts = list(
         User.objects.filter(signups__shift__event__in=all_events)
         .values("role").annotate(value=Count("id", distinct=True)).order_by("role")
@@ -382,9 +382,9 @@ def organizer_dashboard(request):
         confirmed_count=Count("signups", filter=Q(signups__status=Signup.Status.CONFIRMED))
     ).order_by("start_at")[:12]
     chart_data = {
-        "labels": [row["bucket"] for row in monthly_registrations],
+        "labels": [format_date_bucket(row["bucket"], "month") for row in monthly_registrations],
         "registrations": [row["value"] for row in monthly_registrations],
-        "trendLabels": [row["bucket"] for row in daily_registrations],
+        "trendLabels": [format_date_bucket(row["bucket"], "day") for row in daily_registrations],
         "trendValues": [row["value"] for row in daily_registrations],
         "eventLabels": [row["label"] for row in event_participation],
         "eventValues": [row["value"] for row in event_participation],
@@ -843,14 +843,14 @@ def live_dashboard(request):
     elif user.is_organizer() or has_coordinator_assignments(user):
         signups = signups.filter(shift__event__in=managed_events_for(user))
     recent_signups = signups.select_related("volunteer", "shift").order_by("-registered_at")
-    monthly = list(signups.annotate(bucket=mysql_date_bucket("registered_at", "%Y-%m")).values("bucket").annotate(value=Count("id")).order_by("bucket"))
-    daily = list(signups.filter(registered_at__gte=now - timedelta(days=27)).annotate(bucket=mysql_date_bucket("registered_at", "%Y-%m-%d")).values("bucket").annotate(value=Count("id")).order_by("bucket"))
+    monthly = list(signups.annotate(bucket=date_bucket("registered_at", "month")).values("bucket").annotate(value=Count("id")).order_by("bucket"))
+    daily = list(signups.filter(registered_at__gte=now - timedelta(days=27)).annotate(bucket=date_bucket("registered_at", "day")).values("bucket").annotate(value=Count("id")).order_by("bucket"))
     attendance_qs = Attendance.objects.filter(signup__in=signups)
     attendance_rows = list(attendance_qs.values("status").annotate(value=Count("id")).order_by("status"))
     chart_data = {
-        "labels": [row["bucket"] for row in monthly],
+        "labels": [format_date_bucket(row["bucket"], "month") for row in monthly],
         "registrations": [row["value"] for row in monthly],
-        "activityLabels": [row["bucket"] for row in daily],
+        "activityLabels": [format_date_bucket(row["bucket"], "day") for row in daily],
         "activityValues": [row["value"] for row in daily],
         "attendanceLabels": [row["status"].title() for row in attendance_rows],
         "attendanceValues": [row["value"] for row in attendance_rows],

@@ -3,12 +3,13 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.db.models import Count, Q
+from django.db.models.functions import ExtractWeekDay
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.http import HttpResponse
 import csv
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone as datetime_timezone
 
 from announcements.models import Announcement
 from events.models import Event, EventProposal, Zone, ZoneLeadAssignment
@@ -18,7 +19,7 @@ from attendance.models import Attendance
 from .forms import RegistrationForm, VolunteerProfileForm, VolunteerAvailabilityForm, EventApplicationForm
 from .models import AuditLog, User, Notification, audit_log
 from .models import VolunteerProfile, VolunteerAvailability, EventApplication, AllocationRun, AllocationRecommendation, Incident, ReplacementRequest
-from .analytics import mysql_date_bucket
+from .analytics import date_bucket, format_date_bucket
 
 
 def home(request):
@@ -270,25 +271,25 @@ def volunteer_dashboard(request):
     recent_activity = AuditLog.objects.filter(user=request.user).select_related("user").order_by("-timestamp")[:10]
     personal_months = list(
         signups.filter(status=Signup.Status.CONFIRMED)
-        .annotate(bucket=mysql_date_bucket("registered_at", "%Y-%m"))
+        .annotate(bucket=date_bucket("registered_at", "month"))
         .values("bucket").annotate(value=Count("id")).order_by("bucket")
     )
     activity_days = list(
         signups.filter(registered_at__gte=now - timedelta(days=27))
-        .annotate(bucket=mysql_date_bucket("registered_at", "%Y-%m-%d"))
+        .annotate(bucket=date_bucket("registered_at", "day"))
         .values("bucket").annotate(value=Count("id")).order_by("bucket")
     )
     weekday_rows = signups.filter(registered_at__gte=now - timedelta(days=27)).annotate(
-        weekday=mysql_date_bucket("registered_at", "%w")
+        weekday=ExtractWeekDay("registered_at", tzinfo=datetime_timezone.utc)
     ).values("weekday").annotate(value=Count("id"))
-    weekday_counts = {int(row["weekday"]): row["value"] for row in weekday_rows}
+    weekday_counts = {(int(row["weekday"]) + 5) % 7: row["value"] for row in weekday_rows}
     weekday_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     weekday_max = max(weekday_counts.values(), default=0)
     weekly_activity = [
         {
             "label": name,
-            "value": weekday_counts.get((index + 1) % 7, 0),
-            "intensity": round(weekday_counts.get((index + 1) % 7, 0) / weekday_max, 2) if weekday_max else 0,
+            "value": weekday_counts.get(index, 0),
+            "intensity": round(weekday_counts.get(index, 0) / weekday_max, 2) if weekday_max else 0,
         }
         for index, name in enumerate(weekday_names)
     ]
@@ -296,9 +297,9 @@ def volunteer_dashboard(request):
         attendance_records.values("status").annotate(value=Count("id")).order_by("status")
     )
     chart_data = {
-        "labels": [row["bucket"] for row in personal_months],
+        "labels": [format_date_bucket(row["bucket"], "month") for row in personal_months],
         "registrations": [row["value"] for row in personal_months],
-        "activityLabels": [row["bucket"] for row in activity_days],
+        "activityLabels": [format_date_bucket(row["bucket"], "day") for row in activity_days],
         "activityValues": [row["value"] for row in activity_days],
         "weekdayLabels": [row["label"] for row in weekly_activity],
         "weekdayValues": [row["value"] for row in weekly_activity],
@@ -362,7 +363,7 @@ def admin_dashboard(request):
     ).order_by("name")
     zone_distribution = [{"label": zone.name, "value": zone.signup_count} for zone in zone_rows]
     monthly_registrations = list(
-        signups.annotate(bucket=mysql_date_bucket("registered_at", "%Y-%m")).values("bucket").annotate(value=Count("id")).order_by("bucket")
+        signups.annotate(bucket=date_bucket("registered_at", "month")).values("bucket").annotate(value=Count("id")).order_by("bucket")
     )
     role_distribution = list(User.objects.values("role").annotate(value=Count("id")).order_by("role"))
     attendance_distribution = list(attendance.values("status").annotate(value=Count("id")).order_by("status"))
@@ -371,13 +372,13 @@ def admin_dashboard(request):
     ).order_by("start_at")[:12]
     user_growth = list(
         User.objects.filter(date_joined__gte=start_date, date_joined__lt=end_date)
-        .annotate(bucket=mysql_date_bucket("date_joined", "%Y-%m-%d")).values("bucket").annotate(value=Count("id")).order_by("bucket")
+        .annotate(bucket=date_bucket("date_joined", "day")).values("bucket").annotate(value=Count("id")).order_by("bucket")
     )
     registration_trend = list(
-        signups.annotate(bucket=mysql_date_bucket("registered_at", "%Y-%m-%d")).values("bucket").annotate(value=Count("id")).order_by("bucket")
+        signups.annotate(bucket=date_bucket("registered_at", "day")).values("bucket").annotate(value=Count("id")).order_by("bucket")
     )
     chart_data = {
-        "labels": [row["bucket"] for row in monthly_registrations],
+        "labels": [format_date_bucket(row["bucket"], "month") for row in monthly_registrations],
         "registrations": [row["value"] for row in monthly_registrations],
         "eventLabels": [row["label"] for row in event_participation],
         "eventValues": [row["value"] for row in event_participation],
@@ -389,9 +390,9 @@ def admin_dashboard(request):
         "attendanceValues": [row["value"] for row in attendance_distribution],
         "capacityLabels": [shift.title for shift in capacity_rows],
         "capacityValues": [round(shift.confirmed_count / shift.capacity * 100, 1) if shift.capacity else 0 for shift in capacity_rows],
-        "userGrowthLabels": [row["bucket"] for row in user_growth],
+        "userGrowthLabels": [format_date_bucket(row["bucket"], "day") for row in user_growth],
         "userGrowthValues": [row["value"] for row in user_growth],
-        "trendLabels": [row["bucket"] for row in registration_trend],
+        "trendLabels": [format_date_bucket(row["bucket"], "day") for row in registration_trend],
         "trendValues": [row["value"] for row in registration_trend],
     }
     return render(request, "accounts/admin_dashboard.html", {
